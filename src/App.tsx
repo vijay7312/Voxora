@@ -445,12 +445,26 @@ function smartHeaderMap(headers: string[]): { name: string; phone: string; class
   }
 
   async function callStudent(student: Student) {
-    if (authenticated && getToken && databaseConnected) {
-      return apiRequest<{ initiated: unknown }>(
-        `/api/students/${encodeURIComponent(student.id)}/call`,
-        getToken,
-        { method: 'POST' },
-      )
+    if (authenticated && getToken) {
+      const token = await getToken()
+      if (!token) throw new Error('Your Clerk session is unavailable. Sign in again.')
+      const response = await fetch('/api/call', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: student.phone, name: student.name, className: student.className }),
+      })
+      const body = await response.text()
+      if (!response.ok) {
+        let message = body
+        try {
+          const parsed = JSON.parse(body) as { error?: string }
+          message = parsed.error ?? body
+        } catch {
+          // Keep the upstream response as the error message.
+        }
+        throw new Error(message || `Call request failed (${response.status}).`)
+      }
+      return body
     }
     if (['127.0.0.1', 'localhost'].includes(window.location.hostname)) {
       const response = await fetch('/__dograh-test/call', {
