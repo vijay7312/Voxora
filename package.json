@@ -1,0 +1,37 @@
+{
+  "name": "matrix-college-ai-calling-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/s3-request-presigner": "^3.1195.0",
+    "@clerk/backend": "^3.36.0",
+    "@clerk/react": "^6.20.1",
+    "@e965/xlsx": "^0.20.3",
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
+    "@neon/functions": "^0.11.0",
+    "@neon/neon-js": "^0.10.2",
+    "hono": "^4.13.23",
+    "jose": "^6.2.19",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.1"
+  }
+}
