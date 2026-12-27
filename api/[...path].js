@@ -60,6 +60,78 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.method === 'POST' && path === '/api/migrate') {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+          version text PRIMARY KEY,
+          applied_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS students (
+          id uuid PRIMARY KEY,
+          name text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 160),
+          phone text NOT NULL,
+          phone_normalized char(10) NOT NULL UNIQUE,
+          class_name text NOT NULL DEFAULT '',
+          parent_name text NOT NULL DEFAULT '',
+          source_list text NOT NULL,
+          call_status text NOT NULL DEFAULT 'Not called',
+          interest text NOT NULL DEFAULT 'Undetermined',
+          strength text NOT NULL DEFAULT '—',
+          last_call_at timestamptz,
+          attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+          summary text NOT NULL DEFAULT '',
+          questions jsonb NOT NULL DEFAULT '[]'::jsonb,
+          concerns jsonb NOT NULL DEFAULT '[]'::jsonb,
+          callback text,
+          follow_up_reason text,
+          follow_up_status text NOT NULL DEFAULT 'Open',
+          opted_out boolean NOT NULL DEFAULT false,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          updated_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS student_uploads (
+          id uuid PRIMARY KEY,
+          file_name text NOT NULL,
+          total_count integer NOT NULL DEFAULT 0,
+          imported_count integer NOT NULL DEFAULT 0,
+          skipped_count integer NOT NULL DEFAULT 0,
+          created_by text NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS campaigns (
+          id uuid PRIMARY KEY,
+          name text NOT NULL,
+          list_name text NOT NULL,
+          status text NOT NULL DEFAULT 'Draft',
+          total integer NOT NULL DEFAULT 0,
+          retries integer NOT NULL DEFAULT 2,
+          created_by text NOT NULL,
+          call_limit integer NOT NULL DEFAULT 300,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          UNIQUE (name, list_name)
+        );
+        CREATE TABLE IF NOT EXISTS call_records (
+          id uuid PRIMARY KEY,
+          student_id uuid NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          campaign_id uuid REFERENCES campaigns(id) ON DELETE SET NULL,
+          attempt_number integer NOT NULL,
+          called_at timestamptz NOT NULL,
+          duration_seconds integer,
+          outcome text NOT NULL,
+          summary text NOT NULL DEFAULT '',
+          transcript text,
+          recording_key text,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS students_source_list_idx ON students(source_list);
+        CREATE INDEX IF NOT EXISTS students_interest_idx ON students(interest);
+        CREATE INDEX IF NOT EXISTS student_uploads_created_at_idx ON student_uploads(created_at DESC);
+        CREATE INDEX IF NOT EXISTS campaigns_created_at_idx ON campaigns(created_at DESC);
+        CREATE INDEX IF NOT EXISTS call_records_student_called_at_idx ON call_records(student_id, called_at DESC);
+      `)
+      return send(res, 200, { migrated: true })
+    }
+
     if (req.method === 'GET' && path === '/api/dashboard') {
       const [students, campaigns, uploads] = await Promise.all([
         pool.query(`
