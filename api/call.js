@@ -1,7 +1,7 @@
 import { verifyToken } from '@clerk/backend'
 
 function normalizePhone(value) {
-  const digits = String(value ?? '').replace(/\D/g, '')
+  const digits = String(value ?? '').replace(/\D/g, '').slice(-10)
   return /^[6-9]\d{9}$/.test(digits) ? digits : ''
 }
 
