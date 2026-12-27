@@ -31,9 +31,9 @@ export default async function handler(req, res) {
     return send(res, 401, { error: 'Invalid or expired Clerk session.' })
   }
 
-  const triggerUrl = process.env.DOGRAH_TRIGGER_URL
+  const triggerUrl = process.env.DOGRAH_CAMPAIGN_TRIGGER_URL || process.env.DOGRAH_TRIGGER_URL
   const apiKey = process.env.DOGRAH_API_KEY
-  if (!triggerUrl || !apiKey) return send(res, 503, { error: 'Dograh campaign configuration is missing.' })
+  if (!triggerUrl || !apiKey) return send(res, 503, { error: 'Dograh campaign configuration is missing. Set DOGRAH_CAMPAIGN_TRIGGER_URL or DOGRAH_TRIGGER_URL.' })
 
   const campaignId = req.query.id
   const campaign = await pool.query(

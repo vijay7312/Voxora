@@ -11,12 +11,22 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Invalid or expired Clerk session.' })
   }
   const headers = Array.isArray(req.body?.headers) ? req.body.headers : []
-  const lower = headers.map((header) => [header, String(header).toLowerCase()])
-  const find = (terms) => lower.find(([, value]) => terms.some((term) => value.includes(term)))?.[0] ?? ''
+  const normalized = headers.map((header) => [header, String(header).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()])
+  const find = (terms, exactTerms = []) => {
+    for (const term of exactTerms) {
+      const exact = normalized.find(([, value]) => value === term)
+      if (exact) return exact[0]
+    }
+    for (const term of terms) {
+      const match = normalized.find(([, value]) => value !== 'school name' && value.includes(term))
+      if (match) return match[0]
+    }
+    return ''
+  }
   return res.status(200).json({
-    name: find(['student name', 'name']),
-    phone: find(['mobile no', 'mobile', 'phone', 'contact']),
-    className: find(['class name', 'class', 'course', 'grade']),
-    parent: find(['parent name', 'parent', 'guardian', 'father', 'mother']),
+    name: find(['student name', 'name'], ['name', 'student name']),
+    phone: find(['mobile no', 'mobile', 'phone', 'contact'], ['mobile no', 'mobile', 'phone']),
+    className: find(['class name', 'class', 'course', 'grade'], ['class', 'class name']),
+    parent: find(['parent name', 'parent', 'guardian', 'father', 'mother'], ['parent name', 'guardian']),
   })
 }

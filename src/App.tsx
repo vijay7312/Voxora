@@ -148,6 +148,8 @@ export default function App({ authenticated = false, role = 'staff', userName = 
         setCampaigns(data.campaigns)
         setUploadHistory(data.uploads)
         setCurrentCampaign(data.campaigns[0]?.id ?? '')
+        const availableLists = [...new Set(data.students.map((student) => student.sourceList).filter((list): list is string => Boolean(list)))]
+        setCampaignList((current) => current || availableLists[0] || '')
         setDatabaseStatus('connected')
       })
       .catch((error: unknown) => {
@@ -272,14 +274,22 @@ function smartHeaderMap(headers: string[]): { name: string; phone: string; class
     original: header,
     normalized: header.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(),
   }))
-  const find = (terms: string[]) => normalized.find((header) =>
-    terms.some((term) => header.normalized === term || header.normalized.includes(term)),
-  )?.original ?? ''
+  const find = (terms: string[], exactTerms: string[] = []) => {
+    for (const term of exactTerms) {
+      const exact = normalized.find((header) => header.normalized === term)
+      if (exact) return exact.original
+    }
+    for (const term of terms) {
+      const match = normalized.find((header) => header.normalized.includes(term) && header.normalized !== 'school name')
+      if (match) return match.original
+    }
+    return ''
+  }
   return {
-    name: find(['student name', 'student', 'name']),
-    phone: find(['mobile number', 'mobile no', 'mobile', 'phone number', 'phone', 'contact number', 'contact']),
-    className: find(['class name', 'class', 'course', 'grade', 'standard']),
-    parent: find(['parent name', 'parent', 'guardian', 'father', 'mother']),
+    name: find(['student name', 'student name', 'name'], ['name', 'student name']),
+    phone: find(['mobile number', 'mobile no', 'mobile', 'phone number', 'phone', 'contact number', 'contact'], ['mobile no', 'phone', 'mobile']),
+    className: find(['class name', 'course', 'grade', 'standard', 'class'], ['class', 'class name']),
+    parent: find(['parent name', 'guardian', 'father', 'mother', 'parent'], ['parent name', 'guardian']),
   }
 }
 
@@ -379,7 +389,7 @@ function smartHeaderMap(headers: string[]): { name: string; phone: string; class
 
   async function createCampaign() {
     const cleanName = campaignName.trim()
-    const listCount = students.filter((student) => student.sourceList === campaignList).length
+    const listCount = students.filter((student) => (student.sourceList ?? '').trim() === campaignList.trim()).length
     if (!cleanName || !campaignList || listCount === 0) return
     let newCampaign: Campaign
     if (authenticated) {
