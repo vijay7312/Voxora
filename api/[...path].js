@@ -46,8 +46,18 @@ function toDuration(seconds) {
 export default async function handler(req, res) {
   if (!await authenticate(req, res)) return
 
-  const parts = Array.isArray(req.query.path) ? req.query.path : [req.query.path].filter(Boolean)
-  const path = `/${parts.join('/')}`
+  let path = '/'
+  try {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    path = url.pathname
+  } catch {
+    const parts = Array.isArray(req.query.path) ? req.query.path : [req.query.path].filter(Boolean)
+    path = parts.length ? `/${parts.join('/')}` : '/'
+  }
+  if (path !== '/' && !path.startsWith('/api/')) {
+    const parts = Array.isArray(req.query.path) ? req.query.path : [req.query.path].filter(Boolean)
+    path = parts.length ? `/${parts.join('/')}` : path
+  }
 
   try {
     if (req.method === 'GET' && path === '/api/dashboard') {
