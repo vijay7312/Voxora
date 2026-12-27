@@ -8,16 +8,21 @@ export type DashboardData = {
   uploads: { file: string; date: string; count: number; status: string }[]
 }
 
-const apiUrl = import.meta.env.VITE_NEON_FUNCTION_URL?.replace(/\/+$/, '')
+const apiUrl = import.meta.env.VITE_NEON_FUNCTION_URL?.replace(/\/+$/, '') ?? ''
 
-export const isNeonApiConfigured = Boolean(apiUrl)
+const isProductionOrigin = typeof window !== 'undefined'
+  && !['localhost', '127.0.0.1'].includes(window.location.hostname)
+
+export const isNeonApiConfigured = Boolean(apiUrl) || isProductionOrigin
 
 export async function apiRequest<T>(
   path: string,
   getToken: TokenGetter,
   init: RequestInit = {},
 ): Promise<T> {
-  if (!apiUrl) throw new Error('Neon API URL is not configured.')
+  if (!apiUrl && typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    throw new Error('Neon API URL is not configured.')
+  }
 
   const token = await getToken()
   if (!token) throw new Error('Your Clerk session is unavailable. Sign in again.')
