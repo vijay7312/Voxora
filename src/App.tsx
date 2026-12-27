@@ -122,6 +122,7 @@ export default function App({ authenticated = false, role = 'staff', userName = 
   const [dateFilter, setDateFilter] = useState('All time')
   const [databaseStatus, setDatabaseStatus] = useState<'prototype' | 'connecting' | 'connected' | 'error' | 'unconfigured'>(authenticated ? 'unconfigured' : 'prototype')
   const [databaseError, setDatabaseError] = useState('')
+  const [migrationMessage, setMigrationMessage] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const isOwner = authenticated ? role === 'owner' || role === 'admin' : demoRole === 'owner'
   const demoDataLoaded = students.some((student) => student.isDemo)
@@ -488,6 +489,21 @@ function smartHeaderMap(headers: string[]): { name: string; phone: string; class
     throw new Error('Telephony is available only in the configured connected workspace or local development server.')
   }
 
+  async function initializeNeon() {
+    if (!authenticated || !getToken) {
+      setMigrationMessage('Sign in before initializing Neon.')
+      return
+    }
+    try {
+      setMigrationMessage('Initializing Neon tables…')
+      await apiRequest('/api/migrate', getToken, { method: 'POST' })
+      setMigrationMessage('Neon tables initialized. Reloading dashboard…')
+      window.location.reload()
+    } catch (error) {
+      setMigrationMessage(error instanceof Error ? error.message : 'Neon initialization failed.')
+    }
+  }
+
   async function updateFollowupStatus(studentId: string, status: FollowUpStatus) {
     if (authenticated) {
       if (!getToken || !databaseConnected) {
@@ -585,7 +601,7 @@ function smartHeaderMap(headers: string[]): { name: string; phone: string; class
           </div>}
         </header>
         <div className="content-wrap">
-          <div className="prototype-notice" aria-live="polite"><Sparkles size={14} /><span><strong>{demoDataLoaded ? 'Synthetic demo data loaded' : databaseConnected ? 'Neon database connected' : databaseStatus === 'connecting' ? 'Connecting to Neon' : databaseStatus === 'error' ? 'Neon connection unavailable' : authenticated ? 'Neon API is not configured' : 'Prototype mode'}</strong> · {demoDataLoaded ? 'These clearly labeled demo students are fictional, non-callable and only kept in this browser session.' : databaseConnected ? 'Students, upload history and campaign drafts are stored in Neon. Calling and recording integrations are not connected.' : databaseStatus === 'connecting' ? 'Loading student and campaign records from Neon.' : databaseStatus === 'error' ? databaseError : authenticated ? 'Imports and campaign drafts are disabled until the authenticated Neon API is configured.' : 'Imported rows stay in this browser session; no calls are placed.'}</span></div>
+          <div className="prototype-notice" aria-live="polite"><Sparkles size={14} /><span><strong>{demoDataLoaded ? 'Synthetic demo data loaded' : databaseConnected ? 'Neon database connected' : databaseStatus === 'connecting' ? 'Connecting to Neon' : databaseStatus === 'error' ? 'Neon connection unavailable' : authenticated ? 'Neon API is not configured' : 'Prototype mode'}</strong> · {demoDataLoaded ? 'These clearly labeled demo students are fictional, non-callable and only kept in this browser session.' : databaseConnected ? 'Students, upload history and campaign drafts are stored in Neon. Calling and recording integrations are not connected.' : databaseStatus === 'connecting' ? 'Loading student and campaign records from Neon.' : databaseStatus === 'error' ? databaseError : authenticated ? 'Imports and campaign drafts are disabled until the authenticated Neon API is configured.' : 'Imported rows stay in this browser session; no calls are placed.'}</span>{authenticated && databaseStatus === 'error' && <button className="button button-secondary button-small" onClick={() => void initializeNeon()}>Initialize Neon</button>} {migrationMessage && <small className="call-message">{migrationMessage}</small>}</div>
           <div className="page-heading"><div><div className="eyebrow">{page === 'Owner dashboard' ? 'PLATFORM OPERATIONS' : 'ADMISSIONS WORKSPACE'}</div><h1>{pageTitle}</h1><p>{pageDescriptions[pageTitle]}</p></div>
             {page === 'Overview' && <button className="button button-primary" onClick={() => navigate('Upload Students')}><Plus size={16} />Upload students</button>}
             {page === 'Upload Students' && !authenticated && students.length === 0 && headers.length === 0 && <button className="button button-secondary" onClick={loadDemoData}><Users size={15} />Load synthetic demo data</button>}
